@@ -1,53 +1,24 @@
 import * as THREE from "three";
 import profiles from "@/data/head-shapes.json";
-import { getAvatarPreset } from "@/data/avatars";
-import type { AvatarConfig, AvatarId } from "@/types/game";
-
-// Each portrait uses a closed, sculpted shell rather than a camera-facing sprite.
-// Our image studies are projected onto different front/back UV charts offline.
-// Sharing locally baked atlases keeps the ten NPCs inexpensive on mobile.
-type SharedAtlas = { color: THREE.Texture; mask: THREE.Texture; refs: number };
-const atlases = new Map<AvatarId, SharedAtlas>();
-function acquireAtlas(id: AvatarId) {
-  let a = atlases.get(id);
-  if (!a) {
-    const loader = new THREE.TextureLoader();
-    const color = loader.load(`/art/headmaps/${id}.webp`); color.colorSpace = THREE.SRGBColorSpace;
-    const mask = loader.load(`/art/headmaps/${id}-tint.png`);
-    color.wrapS = mask.wrapS = THREE.RepeatWrapping;
-    color.anisotropy = 4; mask.anisotropy = 2;
-    a = { color, mask, refs: 0 }; atlases.set(id, a);
-  }
-  a.refs++;
-  const entry = a;
-  return { ...entry, release() { if (--entry.refs === 0) { entry.color.dispose(); entry.mask.dispose(); atlases.delete(id); } } };
-}
-function gain(from: string, to: string) {
-  const a = new THREE.Color(from), b = new THREE.Color(to);
-  return new THREE.Vector3(b.r / Math.max(a.r,.007),b.g / Math.max(a.g,.007),b.b / Math.max(a.b,.007)).clampScalar(.13,15);
-}
+import { faceTexture } from "./vectorTextures";
+import type { AvatarConfig } from "@/types/game";
 
 export function makePortraitHead(config: AvatarConfig, detailed: boolean) {
-  const id = config.avatarId, profile = profiles[id], base = getAvatarPreset(id).defaultConfig;
-  const atlas = acquireAtlas(id);
+  const id = config.avatarId, profile = profiles[id];
+  const atlas = faceTexture(config);
   const group = new THREE.Group();
   group.position.y = profile.offset;
   const blink = { value: 0 };
-  const material = new THREE.MeshBasicMaterial({ map: atlas.color, toneMapped:false });
+  const material = new THREE.MeshBasicMaterial({ map: atlas.map, toneMapped:false });
   // Lighting is baked into the portrait: avoid re-lighting its illustrated skin.
   // This stays a depth-tested solid and casts the correct moving ground shadow.
   material.onBeforeCompile = program => {
-    program.uniforms.sppMask = {value:atlas.mask};
-    program.uniforms.sppHair = {value:gain(base.hairColor,config.hairColor)};
-    program.uniforms.sppSkin = {value:gain(base.skinColor,config.skinColor)};
     program.uniforms.sppBlink = blink;
     program.uniforms.sppLids = {value:new THREE.Color(config.skinColor)};
     program.uniforms.sppEyes = {value:profile.eyes.map(e=>new THREE.Vector4(e[0],e[1],e[2],e[3]))};
     program.vertexShader = program.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 sppLocal;').replace('#include <begin_vertex>', '#include <begin_vertex>\nsppLocal = position;');
-    program.fragmentShader = program.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D sppMask; uniform vec3 sppHair, sppSkin, sppLids; uniform vec4 sppEyes[2]; uniform float sppBlink; varying vec3 sppLocal;').replace('#include <map_fragment>', `
+    program.fragmentShader = program.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 sppLids; uniform vec4 sppEyes[2]; uniform float sppBlink; varying vec3 sppLocal;').replace('#include <map_fragment>', `
       #include <map_fragment>
-      vec2 pigment = texture2D(sppMask, vMapUv).rg;
-      diffuseColor.rgb *= mix(vec3(1.0), sppHair, pigment.r) * mix(vec3(1.0), sppSkin, pigment.g);
       if (sppLocal.z > 0.10 && sppBlink > 0.005) {
         for (int i = 0; i < 2; ++i) {
           vec2 uvEye = (sppLocal.xy - sppEyes[i].xy) / sppEyes[i].zw;

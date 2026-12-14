@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type {AvatarConfig} from "@/types/game";
-import {getAvatarPreset} from "@/data/avatars";
+import {outfitTexture} from "./vectorTextures";
 
 type Row = [height:number, width:number, depth:number, x?:number, z?:number];
 /** Closed oval cross sections. All joint surfaces share vertices continuously. */
@@ -30,11 +30,7 @@ export function hingedGarment(rows:Row[], hingeY:number, material:THREE.Material
   return {mesh,joint,dispose(){geo.dispose();skeleton.dispose();}};
 }
 export function illustratedFabric(config:AvatarConfig){
-  const own=getAvatarPreset(config.avatarId);
-  const source=own.defaultConfig.shirtStyle===config.shirtStyle?own:config.shirtStyle==='sporty'?getAvatarPreset('boy_3'):config.shirtStyle==='jacket'?getAvatarPreset('boy_2'):getAvatarPreset('boy_1');
-  const tex=new THREE.TextureLoader().load(`/art/wardrobe/${source.name.toLowerCase()}.webp`);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
-  const mat=new THREE.MeshBasicMaterial({map:tex,toneMapped:false});
-  const from=new THREE.Color(source.defaultConfig.shirtColor),to=new THREE.Color(config.shirtColor),ratio=new THREE.Vector3(to.r/Math.max(.01,from.r),to.g/Math.max(.01,from.g),to.b/Math.max(.01,from.b)).clampScalar(.08,12);
-  mat.onBeforeCompile=p=>{p.uniforms.garmentTint={value:ratio};p.fragmentShader=p.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 garmentTint;').replace('#include <map_fragment>',`#include <map_fragment>\nfloat lum=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b));\nfloat chroma=lum-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));\ndiffuseColor.rgb *= mix(vec3(1.),garmentTint, smoothstep(0.02,0.08,chroma/max(lum,.02))*(1.-smoothstep(.65,.95,lum)));`);};
-  return {material:mat,dispose(){tex.dispose();mat.dispose();}};
+  const tex=outfitTexture(config);
+  const mat=new THREE.MeshBasicMaterial({map:tex.map,toneMapped:false});
+  return {material:mat,dispose(){tex.release();mat.dispose();}};
 }

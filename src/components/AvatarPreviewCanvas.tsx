@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import Image from "next/image";
+import InlineAvatar from "./InlineAvatar";
 import { ScanFace, PersonStanding, MoveHorizontal } from "lucide-react";
 import { getAvatarPreset } from "@/data/avatars";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -60,7 +60,7 @@ export default function AvatarPreviewCanvas({
   // Setup renderer & sunlit Pixar studio turntable stage once
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container || fallback) return;
 
     let renderer: THREE.WebGLRenderer | null = null;
     try {
@@ -74,6 +74,8 @@ export default function AvatarPreviewCanvas({
       return;
     }
 
+    const lostContext = (event: Event) => { event.preventDefault(); setFallback(true); };
+    renderer.domElement.addEventListener("webglcontextlost", lostContext);
     const w = container.clientWidth || 360;
     const h = container.clientHeight || 360;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -317,11 +319,12 @@ export default function AvatarPreviewCanvas({
       sceneRef.current = null;
       environment.dispose();
       pmrem.dispose();
+      renderer?.domElement.removeEventListener("webglcontextlost", lostContext);
       renderer?.dispose();
       renderer?.forceContextLoss();
       renderer?.domElement.remove();
     };
-  }, []);
+  }, [fallback]);
 
   // Rebuild sculpted character mesh whenever AvatarConfig changes
   useEffect(() => {
@@ -380,8 +383,8 @@ export default function AvatarPreviewCanvas({
         {closeUp ? <PersonStanding size={14}/> : <ScanFace size={14}/>} {closeUp ? "Seluruh badan" : "Lihat wajah"}
       </button></>}
       {fallback ? <div className="preview-unavailable" style={{background:getAvatarPreset(config.avatarId).backdrop}}>
-        <Image src={getAvatarPreset(config.avatarId).artwork} alt={`Potret asli ${getAvatarPreset(config.avatarId).name}`} width={792} height={1056}/>
-        <p className="model-error-note">WebGL tidak tersedia. Ini potret asli, bukan pratinjau warna. Pilihanmu tetap bisa disimpan.</p>
+        <InlineAvatar id={config.avatarId} config={config} className="fallback-vector"/>
+        <p className="model-error-note">Mode vektor aktif. Seluruh karakter dan warna pilihanmu tetap ditampilkan.</p>
       </div> : <><div ref={containerRef} className="h-full w-full"/>
         <span className="model-tip"><MoveHorizontal size={12}/> Geser untuk memutar</span></>}
     </div>

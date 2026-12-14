@@ -9,37 +9,33 @@ export interface AvatarPreset {
   story: string;
   hairDesc: string;
   accessory: string;
-  portrait: string;
-  artwork: string;
   backdrop: string;
   accent: string;
   defaultConfig: AvatarConfig;
   emoji: string;
 }
 
-type Character = Omit<AvatarPreset, "portrait" | "artwork" | "genderLabel">;
+type Character = Omit<AvatarPreset, "genderLabel">;
 const character = (c: Character): AvatarPreset => ({
   ...c, genderLabel: c.gender === "boy" ? "Laki-laki" : "Perempuan",
-  portrait: `/art/${c.name.toLowerCase()}-portrait.webp`,
-  artwork: `/art/${c.name.toLowerCase()}-full.webp`,
 });
 
 // Existing IDs are stable: new portraits never invalidate a player's save.
 export const AVATAR_PRESETS: AvatarPreset[] = [
-  character({ id: "boy_1", name: "Raka", gender: "boy", tagline: "Si Penjelajah", emoji: "🧭", accessory: "swept_hair",
+  character({ id: "boy_1", name: "Bimo", gender: "boy", tagline: "Si Penjelajah", emoji: "🧭", accessory: "swept_hair",
     hairDesc: "Rambut belah samping, hoodie biru, dan ransel kulit.",
-    story: "Bagi Raka, setiap jalan punya cerita. Dengan ransel kesayangannya, ia selalu siap menemukan tempat baru di Kota Pintar.",
-    backdrop: "#f2d8bf", accent: "#ba622e",
+    story: "Bagi Bimo, setiap jalan punya cerita. Dengan ransel kesayangannya, ia selalu siap menemukan tempat baru di Kota Pintar.",
+    backdrop: "#e1ecd7", accent: "#ba622e",
     defaultConfig: { avatarId: "boy_1", shirtStyle: "hoodie", shirtColor: "#617284", hairColor: "#4A2C2A", skinColor: "#EAB38D", pantsColor: "#314D68" } }),
   character({ id: "girl_1", name: "Alya", gender: "girl", tagline: "Si Pemberani", emoji: "🌿", accessory: "twin_tails",
     hairDesc: "Kuncir dua berpita dan hoodie merah koral.",
     story: "Alya suka menyapa teman baru. Ia tak pernah ragu mencoba misi sulit, karena salah sekali berarti belajar satu hal baru!",
-    backdrop: "#c2dacc", accent: "#477f63",
+    backdrop: "#f7d9d2", accent: "#477f63",
     defaultConfig: { avatarId: "girl_1", shirtStyle: "hoodie", shirtColor: "#CA624C", hairColor: "#492D24", skinColor: "#DEA57D", pantsColor: "#293E55" } }),
-  character({ id: "boy_2", name: "Bima", gender: "boy", tagline: "Si Pemikir", emoji: "📚", accessory: "glasses",
+  character({ id: "boy_2", name: "Raka", gender: "boy", tagline: "Si Pemikir", emoji: "📚", accessory: "glasses",
     hairDesc: "Kacamata bulat, jaket kuning, dan buku favorit.",
-    story: "Bima membawa buku ke mana pun ia pergi. Teka-teki angka dan cerita misteri di perpustakaan adalah kesukaannya.",
-    backdrop: "#c8d9e9", accent: "#50799b",
+    story: "Raka membawa buku ke mana pun ia pergi. Teka-teki angka dan cerita misteri di perpustakaan adalah kesukaannya.",
+    backdrop: "#fae7bd", accent: "#50799b",
     defaultConfig: { avatarId: "boy_2", shirtStyle: "jacket", shirtColor: "#D9A23C", hairColor: "#38281F", skinColor: "#DCA67F", pantsColor: "#31475B" } }),
   character({ id: "girl_2", name: "Nadia", gender: "girl", tagline: "Si Kreatif", emoji: "✨", accessory: "star_band",
     hairDesc: "Rambut bob, jepit bintang, dan jaket ungu.",
@@ -49,12 +45,12 @@ export const AVATAR_PRESETS: AvatarPreset[] = [
   character({ id: "boy_3", name: "Dito", gender: "boy", tagline: "Si Gesit", emoji: "⚡", accessory: "bandana",
     hairDesc: "Rambut keriting, bandana kuning, dan kaos sporty.",
     story: "Dito paling suka berlari ke lapangan. Baginya, menyelesaikan misi bersama teman sama serunya dengan mencetak gol.",
-    backdrop: "#efdfbd", accent: "#998047",
+    backdrop: "#d5e8ed", accent: "#998047",
     defaultConfig: { avatarId: "boy_3", shirtStyle: "sporty", shirtColor: "#3F7359", hairColor: "#34241D", skinColor: "#BE855F", pantsColor: "#233245" } }),
   character({ id: "girl_3", name: "Zahra", gender: "girl", tagline: "Si Penyayang", emoji: "🌸", accessory: "hijab",
     hairDesc: "Hijab hijau sage, bros bunga, dan sepatu krem.",
     story: "Zahra hafal nama setiap bunga di taman. Ia suka membantu warga kota dan selalu punya waktu untuk mendengarkan cerita.",
-    backdrop: "#ead0cb", accent: "#a16c63",
+    backdrop: "#d9e9dc", accent: "#a16c63",
     defaultConfig: { avatarId: "girl_3", shirtStyle: "uniform", shirtColor: "#61857D", hairColor: "#91A994", skinColor: "#E6B18A", pantsColor: "#355F59" } }),
 ];
 

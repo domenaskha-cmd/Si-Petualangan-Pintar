@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import MeadowScene from "./MeadowScene";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { getLevelInfo } from "@/data/levels";
@@ -122,15 +122,7 @@ export default function CityPreviewCanvas({ level = 1 }: CityPreviewCanvasProps)
 
   return (
     <div className="fixed inset-0 -z-10 overflow-hidden bg-sky-300">
-      <Image
-        src="/images/city-backdrop.png"
-        alt="Kota Pintar 3D"
-        fill
-        priority
-        className={`object-cover transition-opacity duration-700 ${
-          webglReady ? "opacity-0" : "opacity-100"
-        }`}
-      />
+      <MeadowScene/>
       <div
         ref={containerRef}
         className={`absolute inset-0 transition-opacity duration-700 ${

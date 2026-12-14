@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import Image from "next/image";
+import MeadowScene from "./MeadowScene";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type {
@@ -1045,12 +1045,7 @@ const GameWorldCanvas = forwardRef<GameWorldHandle, GameWorldCanvasProps>(
     if (webglError) {
       return (
         <div className="relative flex h-full w-full items-center justify-center bg-sky-200 p-6 text-center">
-          <Image
-            src="/images/city-backdrop.png"
-            alt="Kota Pintar"
-            fill
-            className="object-cover opacity-50"
-          />
+          <MeadowScene/>
           <div className="relative z-10 max-w-md rounded-3xl border-4 border-white bg-white/95 p-6 shadow-xl">
             <p className="text-4xl">🏙️</p>
             <h2 className="mt-2 text-xl font-black text-slate-900">

@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Fredoka, Nunito } from "next/font/google";
+import AvatarLibrary from "@/components/AvatarLibrary";
 import "./globals.css";
 import "./explorer.css";
+import "./studio.css";
 
 const fredoka = Fredoka({
   subsets: ["latin"],
@@ -38,6 +40,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id" className={`${fredoka.variable} ${nunito.variable}`}>
       <body className="font-sans bg-sky-300 text-slate-900 antialiased overflow-x-hidden">
+        <AvatarLibrary/>
         {children}
       </body>
     </html>
