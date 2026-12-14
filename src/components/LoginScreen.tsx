@@ -1,13 +1,13 @@
 "use client";
 import {useEffect,useRef,useState} from 'react';
-import {ArrowLeft,ArrowRight,AudioLines,Check,CircleHelp,CloudCheck,Compass,Gamepad2,LoaderCircle,Map,Music2,Play,Save,Sparkles,Star,UserRound,UsersRound,Volume2,VolumeX,X} from 'lucide-react';
+import {ArrowRight,AudioLines,Check,CircleHelp,CloudCheck,Compass,Gamepad2,LoaderCircle,Map,Music2,Play,Save,Star,UserRound,UsersRound,Volume2,VolumeX,X} from 'lucide-react';
 import {getAvatarPreset} from '@/data/avatars';
 import {LEVELS} from '@/data/levels';
 import type {AvatarConfig,PlayerProfile,PlayerSummary} from '@/types/game';
 import {soundEngine} from '@/game/audioEngine';
 import {Brand,Modal,PlayGuide,WorldBrowser} from './ExplorerUI';
 import AvatarArt from './AvatarArt';
-import StudioWorkspace from './StudioWorkspace';
+import AvatarSelectScreen from './AvatarSelectScreen';
 
 interface Props { player:PlayerProfile|null; initialName:string; initialGrade:number; musicMuted:boolean; sfxMuted:boolean; onToggleMusic:()=>void; onToggleSfx:()=>void; onPlay:(p:PlayerProfile)=>void; onResume:()=>void; }
 type Panel='profile'|'worlds'|'guide'|'sound'|'saves'|'reset'|null;
@@ -44,10 +44,8 @@ export default function LoginScreen({player,initialName,initialGrade,musicMuted,
     <nav className="exp-nav" aria-label="Navigasi utama"><button className={panel==='profile'||panel==='saves'?'active':''} onClick={openProfile}><Gamepad2 size={17}/><span>Lobi Game</span></button><button className={panel!=='worlds'&&panel!=='profile'&&panel!=='saves'?'active':''} onClick={()=>{close();window.scrollTo({top:0,behavior:'smooth'});}}><UsersRound size={17}/><span>Studio Karakter</span></button><button className={panel==='worlds'?'active':''} onClick={()=>setPanel('worlds')}><Map size={17}/><span>Dunia Belajar</span></button></nav>
     <div className="header-actions"><button className="sound-pill" onClick={()=>setPanel('sound')} aria-label="Pengaturan suara">{sfxMuted&&musicMuted?<VolumeX size={16}/>:<Volume2 size={16}/>}<span>Suara</span><i className={sfxMuted&&musicMuted?'off':''}/></button><span className="header-separator"/><button className="help-button" onClick={()=>setPanel('guide')} aria-label="Panduan bermain"><CircleHelp size={20}/></button></div>
   </div></header>
-  <main className="studio-container studio-main"><div className="studio-heading"><div><p className="studio-eyebrow"><span/> RUANG PERSONALISASI</p><h1>Studio Karakter <Sparkles aria-hidden="true"/></h1><p>Pilih avatarmu, atur gayanya, dan bersiap untuk petualangan seru!</p></div>
-    {player?<button className="back-world" onClick={onResume}><ArrowLeft size={15}/>Kembali ke kota</button>:<div className="studio-steps" aria-label="Langkah 1 dari 3: Pilih karakter"><span className="now"><b>1</b> Karakter</span><i/><span><b>2</b> Profil</span><i/><span><b>3</b> Bermain</span></div>}
-  </div>
-  <StudioWorkspace config={config} onChange={c=>{setConfig(c);setDirty(true);setError('');}} onPlay={play} busy={busy} error={!panel?error:undefined} authenticated={!!player}/>
+  <main className="studio-container studio-main">
+  <AvatarSelectScreen config={config} onChange={c=>{setConfig(c);setDirty(true);setError('');}} onPlay={play} busy={busy} error={!panel?error:undefined} authenticated={!!player} inCity={!!player} onResume={onResume}/>
   </main>
   <footer className="studio-footer"><div className="studio-container"><span><Compass size={14}/> Si Petualangan Pintar</span><p><span className="green-dot"/> Belajar sambil berpetualang</p></div></footer>
   {notice&&<div className="exp-toast" role="status"><Check size={16}/>{notice}<button onClick={()=>setNotice('')} aria-label="Tutup notifikasi"><X size={14}/></button></div>}

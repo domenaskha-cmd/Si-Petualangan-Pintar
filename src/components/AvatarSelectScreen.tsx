@@ -1,38 +1,72 @@
 "use client";
-import { useState } from "react";
-import Image from "next/image";
-import dynamic from "next/dynamic";
-import { ArrowLeft, ArrowRight, Box, Check, ChevronRight, CircleHelp, Dice5, Footprints, Image as Picture, LoaderCircle, Palette, Play, RotateCcw, Shirt, ShieldCheck, UserRound, UsersRound } from "lucide-react";
-import { AVATAR_PRESETS, HAIR_COLORS, PANTS_COLORS, SHIRT_COLORS, SHIRT_STYLES, SKIN_COLORS, getAvatarPreset } from "@/data/avatars";
-import type { AvatarConfig, AvatarId, PlayerProfile } from "@/types/game";
-import { soundEngine } from "@/game/audioEngine";
-import { AvatarTile, Brand, Modal, PlayGuide, RoleIcon } from "./ExplorerUI";
-const LiveAvatar = dynamic(()=>import("./AvatarPreviewCanvas"), {ssr:false,loading:()=><div className="empty-note"><LoaderCircle size={19} className="spinning"/> Memuat model 3D…</div>});
-interface Props { player: PlayerProfile; suggestedAvatar?: AvatarId; fromGame?: boolean; onBack:()=>void; onSaved:(p:PlayerProfile)=>void; }
-interface SwatchesProps { label:string; value:string; colors:{name:string;hex:string}[]; onSelect:(hex:string)=>void; }
-function Swatches({label,value,colors,onSelect}:SwatchesProps) {
-  const entries=colors.some(c=>c.hex.toLowerCase()===value.toLowerCase())?colors:[{name:"Warna karakter",hex:value},...colors];
-  return <div className="swatch-block"><p className="swatch-label">{label}<small>{entries.find(s=>s.hex.toLowerCase()===value.toLowerCase())?.name}</small></p><div className="swatches" role="group" aria-label={label}>{entries.map(c=><button type="button" key={c.hex} aria-label={`${label}: ${c.name}`} title={c.name} aria-pressed={c.hex.toLowerCase()===value.toLowerCase()} className={c.hex.toLowerCase()===value.toLowerCase()?"on":""} style={{backgroundColor:c.hex}} onClick={()=>onSelect(c.hex)}>{c.hex.toLowerCase()===value.toLowerCase()&& <Check size={14} strokeWidth={3}/>}</button>)}</div></div>;
+
+import { ArrowLeft, Sparkles } from "lucide-react";
+import type { AvatarConfig } from "@/types/game";
+import StudioWorkspace from "./StudioWorkspace";
+
+interface AvatarSelectScreenProps {
+  config: AvatarConfig;
+  onChange: (next: AvatarConfig) => void;
+  onPlay: () => void;
+  busy: boolean;
+  error?: string;
+  authenticated: boolean;
+  /** True when the studio is opened from the city to change the avatar. */
+  inCity?: boolean;
+  onResume?: () => void;
 }
-export default function AvatarSelectScreen({player,suggestedAvatar,fromGame=false,onBack,onSaved}:Props){
-  const [config,setConfig]=useState<AvatarConfig>(()=>suggestedAvatar?{...getAvatarPreset(suggestedAvatar).defaultConfig}:{avatarId:player.avatarId,shirtStyle:player.shirtStyle,shirtColor:player.shirtColor,hairColor:player.hairColor,skinColor:player.skinColor,pantsColor:player.pantsColor});
-  const [tab,setTab]=useState<"character"|"outfit"|"colors">("character"),[live,setLive]=useState(false),[help,setHelp]=useState(false),[jump,setJump]=useState(0),[saving,setSaving]=useState(false),[error,setError]=useState("");
-  const avatar=getAvatarPreset(config.avatarId);
-  const choose=(id:AvatarId)=>{setConfig({...getAvatarPreset(id).defaultConfig});setLive(false);soundEngine.playClick();};
-  const update=(changes:Partial<AvatarConfig>)=>{setConfig(c=>({...c,...changes}));setLive(true);soundEngine.playClick();};
-  const changeTab=(t:typeof tab)=>{setTab(t);if(t!=="character")setLive(true);};
-  const randomize=()=>{const other=AVATAR_PRESETS.filter(a=>a.id!==config.avatarId);choose(other[Math.floor(Math.random()*other.length)].id);};
-  const save=async()=>{if(saving)return;setSaving(true);setError("");try{const r=await fetch(`/api/players/${player.id}/avatar`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(config)});const d=await r.json();if(!r.ok||!d.player)throw Error();soundEngine.playPortal();onSaved(d.player);}catch{setError("Avatar belum tersimpan. Periksa koneksimu, lalu coba lagi.");setSaving(false);}};
-  return <div className="explorer-app"><header className="exp-topbar"><div className="exp-container editor-top"><button className="brand-button" onClick={onBack} aria-label="Kembali"><Brand/></button><div><span className="editor-player"><UserRound size={14}/>{player.name} <span>·</span> Kelas {player.grade}</span><button className="help-button" aria-label="Cara bermain" onClick={()=>setHelp(true)}><CircleHelp size={21}/></button></div></div></header>
-    <main className="exp-container editor-main"><div className="editor-breadcrumb"><button onClick={onBack}><ArrowLeft size={13}/>{fromGame?"Kembali ke kota":"Lobi Game"}</button><ChevronRight size={11}/> Studio Karakter</div>
-      <div className="editor-heading"><div className="editor-title"><p className="exp-kicker"><span className="kicker-line"/> STUDIO KARAKTER</p><h1>Avatar petualanganmu</h1><p>Pilih karakter, atur gayanya, lalu jelajahi Kota Pintar.</p></div><div className="editor-progress"><span>01 Profil</span><ChevronRight size={12}/><span className="current">02 Pilih avatar</span><ChevronRight size={12}/><span>03 Bermain</span></div></div>
-      <div className="editor-grid"><section className="costume-stage" aria-label="Pratinjau avatar"><div className="stage-toolbar"><button aria-pressed={!live} className={!live?"active":""} onClick={()=>setLive(false)}><Picture size={14}/> Potret</button><button aria-pressed={live} className={live?"active":""} onClick={()=>setLive(true)}><Box size={14}/> Model 3D</button></div>
-        <div className="stage-surface" style={{background:avatar.backdrop}}>{live?<div className="live-scene"><LiveAvatar playerName={player.name} config={config} jumpTrigger={jump}/></div>:<><Image key={avatar.id} src={avatar.artwork} alt={`Gambar kartun 3D ${avatar.name} dengan pakaian aslinya`} width={792} height={1056} preload/><span className="stage-caption"><Picture size={12}/> Potret pakaian asli</span></>}</div>
-        <div className="stage-bottom"><div><strong>{avatar.name}</strong><span>{avatar.tagline}</span></div>{live?<button className="exp-secondary" onClick={()=>{setJump(n=>n+1);soundEngine.playJump();}}><Footprints size={15}/> Loncat</button>:<span style={{color:avatar.accent}}><RoleIcon id={avatar.id} size={28}/></span>}</div>
-      </section><section className="wardrobe"><div className="wardrobe-tabs" aria-label="Pengaturan avatar">{([{id:"character",label:"Karakter",Icon:UsersRound},{id:"outfit",label:"Pakaian",Icon:Shirt},{id:"colors",label:"Warna",Icon:Palette}] as const).map(({id,label,Icon})=><button key={id} aria-pressed={tab===id} className={tab===id?"active":""} onClick={()=>changeTab(id)}><Icon size={16}/>{label}</button>)}</div>
-        {tab==="character"?<><div className="wardrobe-title"><h2>Koleksi avatar</h2><button onClick={randomize} className="text-link"><Dice5 size={15}/> Pilih acak</button></div><div className="wardrobe-grid">{AVATAR_PRESETS.map(a=><AvatarTile key={a.id} avatar={a} selected={a.id===config.avatarId} compact onClick={()=>choose(a.id)}/>)}</div></>:tab==="outfit"?<div><div className="wardrobe-title"><h2>Gaya pakaian</h2><span className="live-badge"><Box size={12}/> Model 3D</span></div><div className="custom-options">{SHIRT_STYLES.map(s=><button key={s.id} className={s.id===config.shirtStyle?"on":""} aria-pressed={s.id===config.shirtStyle} onClick={()=>update({shirtStyle:s.id})}><Shirt size={20}/><span><strong>{s.label}</strong><small>{s.desc}</small></span></button>)}</div><Swatches label="Warna pakaian" value={config.shirtColor} colors={SHIRT_COLORS} onSelect={v=>update({shirtColor:v})}/><Swatches label="Warna bawahan" value={config.pantsColor} colors={PANTS_COLORS} onSelect={v=>update({pantsColor:v})}/></div>:<div><div className="wardrobe-title"><h2>Palet karakter</h2><span className="live-badge"><Box size={12}/> Model 3D</span></div><Swatches label={config.avatarId==="girl_3"?"Warna hijab":"Warna rambut"} value={config.hairColor} colors={HAIR_COLORS} onSelect={v=>update({hairColor:v})}/><Swatches label="Warna kulit" value={config.skinColor} colors={SKIN_COLORS} onSelect={v=>update({skinColor:v})}/><p className="live-hint">Lihat hasil pilihanmu pada Model 3D. Geser karakter untuk melihatnya dari berbagai sisi.</p><button className="text-link" onClick={()=>update({...avatar.defaultConfig})} style={{marginTop:14}}><RotateCcw size={13}/> Kembalikan gaya asli</button></div>}
-        <div className="wardrobe-footer">{error&&<p className="field-error" role="alert">{error}</p>}<button className="exp-primary" disabled={saving} onClick={()=>void save()}>{saving?<LoaderCircle size={17} className="spinning"/>:<Play size={15} fill="currentColor"/>}{saving?"Menyimpan avatar…":"Simpan & Mulai Petualangan"}<ArrowRight size={16}/></button><p className="password-note"><ShieldCheck size={13}/> Avatar dan progresmu tersimpan otomatis</p></div>
-      </section></div>
-    </main>{help&&<Modal title="Cara bermain" kicker="PANDUAN PETUALANG" onClose={()=>setHelp(false)}><PlayGuide/></Modal>}
-  </div>;
+
+/**
+ * "Studio Karakter" — layar pemilihan avatar.
+ *
+ * Sumber gambar avatar hanya `AvatarPreset.avatarUrl`, yaitu URL DiceBear:
+ *   https://api.dicebear.com/9.x/adventurer-3d/svg?seed=<NamaKarakter>
+ * Properti itu dirender oleh <AvatarArt> (tag <img> biasa).
+ *
+ * Catatan: `AvatarPreset` TIDAK memiliki properti `artwork` maupun `portrait`,
+ * jadi file ini tidak pernah memakainya. Jangan menambah fallback ke file lokal.
+ */
+export default function AvatarSelectScreen({
+  config,
+  onChange,
+  onPlay,
+  busy,
+  error,
+  authenticated,
+  inCity = false,
+  onResume,
+}: AvatarSelectScreenProps) {
+  return (
+    <>
+      <div className="studio-heading">
+        <div>
+          <p className="studio-eyebrow"><span /> RUANG PERSONALISASI</p>
+          <h1>
+            Studio Karakter <Sparkles aria-hidden="true" />
+          </h1>
+          <p>Pilih avatarmu, atur gayanya, dan bersiap untuk petualangan seru!</p>
+        </div>
+        {inCity && onResume ? (
+          <button className="back-world" onClick={onResume}>
+            <ArrowLeft size={15} />Kembali ke kota
+          </button>
+        ) : (
+          <div className="studio-steps" aria-label="Langkah 1 dari 3: Pilih karakter">
+            <span className="now"><b>1</b> Karakter</span><i />
+            <span><b>2</b> Profil</span><i />
+            <span><b>3</b> Bermain</span>
+          </div>
+        )}
+      </div>
+
+      <StudioWorkspace
+        config={config}
+        onChange={onChange}
+        onPlay={onPlay}
+        busy={busy}
+        error={error}
+        authenticated={authenticated}
+      />
+    </>
+  );
 }
