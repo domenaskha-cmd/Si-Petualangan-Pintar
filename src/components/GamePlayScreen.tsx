@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import InlineAvatar from "./InlineAvatar";
+import AvatarArt from "./AvatarArt";
 import {
   Check,
   Coins,
@@ -329,7 +329,7 @@ export default function GamePlayScreen({
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-white text-xl shadow transition hover:scale-105 sm:h-11 sm:w-11 sm:rounded-2xl sm:text-2xl"
               style={{ backgroundColor: player.shirtColor }}
             >
-              <InlineAvatar id={avatarPreset.id} config={avatarConfig} crop="face" className="hud-inline-avatar"/>
+              <AvatarArt id={avatarPreset.id} config={avatarConfig} crop="face" className="hud-inline-avatar"/>
             </button>
             <div className="min-w-0 leading-tight">
               <p className="max-w-[130px] truncate text-sm font-black text-slate-900 sm:max-w-[190px] sm:text-base">

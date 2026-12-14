@@ -7,3 +7,56 @@ body{background:#f8f8f3}.studio-shell{--ink:#263d34;--muted:#758073;--line:#dfe4
 @media(max-width:430px){.studio-container{width:calc(100% - 28px)}.character-showcase{grid-template-columns:1.08fr .92fr}.forest-stage{min-height:236px}.sheet-eyebrow{font-size:7px}.character-sheet{padding:13px 12px}.character-sheet>p{font-size:10.5px}.sheet-tags{font-size:8px;gap:4px}.sheet-tags svg{width:11px}.sheet-tags>span{font-size:8px;gap:3px}.sheet-name h2{font-size:26px}.role-badge{font-size:8px}.preview-badge{font-size:7px}.stage-topline>button{width:22px;height:22px}.stage-topline>button svg{width:12px}.stage-tools button{padding:3px 5px;font-size:7px}.stage-topline{left:7px;right:7px;top:8px}.studio-tiles .tile-picture{height:96px}.studio-tiles{gap:8px}.studio-tiles .tile-info{padding:6px 8px;min-height:39px}.studio-tiles .tile-info>strong{font-size:14px}.studio-tiles .tile-role{font-size:9px}.studio-swatches>div{gap:8px}.expanded-stage .preview-badge{font-size:9px}.expanded-stage .stage-tools button{font-size:10px;padding:5px 8px}.expanded-stage,.studio-model-view{min-height:320px}.studio-footer>div{font-size:8px}.studio-footer svg{width:12px}.studio-tip{padding:11px;gap:10px}.tip-lamp{width:30px;height:32px}.studio-tip p{font-size:10px}.deck-subline{gap:3px}.studio-heading h1{font-size:32px}.studio-header .exp-nav button{font-size:10px}}
 @media(max-width:340px){.character-showcase{display:flex}.forest-stage{min-height:245px}.sheet-name{flex-direction:row;align-items:center}.sheet-tags{margin-top:7px}.studio-tiles .tile-picture{height:88px}.studio-header .exp-nav{gap:0}.studio-header .exp-nav button{gap:4px}.studio-swatches button{width:28px;height:28px}}
 @media(prefers-reduced-motion:reduce){.studio-shell *{animation-duration:.01ms!important;transition-duration:.01ms!important}.avatar-hop{animation:none}}
+
+/* ==========================================================================
+   Avatar art — a plain <img> with the exact DiceBear URL as its src.
+   If the remote image cannot load, an in-code inline SVG is shown instead,
+   so the green stage and the cards are never empty or a broken-image icon.
+   ========================================================================== */
+.avatar-art{position:relative;display:block;pointer-events:none;user-select:none}
+.avatar-art--full{height:100%;width:auto;aspect-ratio:240 / 420;flex:0 0 auto}
+.avatar-art--head{width:100%;height:100%}
+.avatar-art__img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;object-position:center;pointer-events:none;user-select:none}
+.avatar-art__fallback{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
+.avatar-body{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible}
+.avatar-fallback-head{position:absolute;left:50%;top:0;display:block;width:100%;height:auto;transform:translateX(-50%);overflow:visible;pointer-events:none}
+
+/* clearly green preview box, with a soft pastel halo behind the head */
+.forest-stage{background:#b9d69f}
+.stage-halo{position:absolute;z-index:0;left:50%;top:13%;width:68%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;opacity:.91;filter:blur(1px);pointer-events:none}
+.stage-character{display:flex;align-items:flex-end;justify-content:center;z-index:2;left:50%;bottom:17%;width:78%;height:80%;transform:translateX(-50%);pointer-events:none;transform-origin:50% 99%}
+.grass-podium{z-index:1}
+.stage-topline,.stage-tools{z-index:3}
+.stage-character .avatar-art{filter:drop-shadow(0 10px 5px rgb(33 64 38 / .15))}
+.stage-tools button{cursor:pointer}
+.tilt-stage{perspective:900px}
+.avatar-art--tilt{animation:avatar-tilt 3.4s ease-in-out infinite;transform-origin:50% 78%;transform-style:preserve-3d}
+@keyframes avatar-tilt{0%,100%{transform:rotateY(-9deg) translateY(0)}50%{transform:rotateY(9deg) translateY(-3px)}}
+.studio-model-view{position:relative;overflow:hidden;border-radius:13px}
+.studio-model-view .forest-stage{height:100%;min-height:100%}
+.model-3d-note{position:absolute;z-index:4;right:14px;bottom:12px;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;background:#fffff0d9;border:1px solid #ffffffb0;color:#45613d;font-size:10px;font-weight:850;pointer-events:none}
+.studio-model-view .stage-tools{bottom:11px}
+
+/* small avatar cards: complete body clipped only by the card frame */
+.tile-picture>.avatar-art--full,.studio-tiles .tile-picture>.avatar-art--full{position:absolute;left:50%;bottom:0;top:auto;width:auto;height:104%;aspect-ratio:240 / 420;transform:translateX(-50%);transition:transform .22s;filter:drop-shadow(0 3px 2px rgb(36 62 38 / .17))}
+.avatar-tile:hover .tile-picture>.avatar-art--full,.studio-tiles .avatar-tile:hover .tile-picture>.avatar-art--full{transform:translateX(-50%) scale(1.045)}
+.tile-picture>.avatar-art--full .avatar-art__img,.tile-picture>.avatar-art--full .avatar-fallback-head{top:0;width:100%;height:auto;transform:translateX(-50%)}
+.studio-tiles .tile-picture:before{display:block}
+
+/* avatar slots outside the stage (save list, profile modal, game HUD) */
+.mini-vector,.profile-companion>span:first-child{display:block;overflow:hidden}
+.mini-vector>.avatar-art--head,.profile-companion>span:first-child>.avatar-art--head{width:100%;height:100%}
+.hud-inline-avatar{display:block;width:100%;height:100%;overflow:hidden;border-radius:9px}
+.avatar-art--head .avatar-art__img{object-fit:contain;padding:1px}
+.avatar-art--head .avatar-fallback-head{top:50%;left:50%;width:100%;height:100%;transform:translate(-50%,-50%)}
+
+@media(max-width:650px){
+  .stage-character{bottom:17%;width:78%;height:80%}
+  .tile-picture>.avatar-art--full,.studio-tiles .tile-picture>.avatar-art--full{height:107%}
+}
+@media(max-width:340px){
+  .stage-character{width:82%;height:80%}
+}
+@media(prefers-reduced-motion:reduce){
+  .avatar-art--tilt{animation:none}
+}

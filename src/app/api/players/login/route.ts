@@ -14,7 +14,7 @@ const loginSchema = z.object({
   name: z.string().min(2, "Nama minimal 2 huruf ya!").max(60, "Nama terlalu panjang!"),
   grade: z.number().int().min(1).max(6).default(1),
   mode: z.enum(["auto", "continue", "reset"]).optional().default("auto"),
-  avatarId: z.enum(["boy_1", "boy_2", "boy_3", "girl_1", "girl_2", "girl_3"]).default("boy_1"),
+  avatarId: z.enum(["boy_1", "boy_2", "boy_3", "girl_1", "girl_2", "girl_3"]).default("boy_2"),
   musicMuted: z.boolean().default(false),
   soundMuted: z.boolean().default(false),
 });

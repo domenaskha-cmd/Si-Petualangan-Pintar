@@ -1,5 +1,5 @@
 "use client";
-import InlineAvatar from "./InlineAvatar";
+import AvatarArt from "./AvatarArt";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { ArrowRight, BookOpen, Check, Compass, Flag, Gamepad2, Heart, Leaf, Map, Mountain, Sparkles, Trees, X, Zap, Landmark, Anchor, School, FlaskConical, Footprints, Trophy, ShieldCheck } from "lucide-react";
 import { AVATAR_PRESETS, type AvatarPreset } from "@/data/avatars";
@@ -32,7 +32,7 @@ export function Modal({ title, kicker, children, onClose, wide = false, classNam
 export function AvatarTile({ avatar, selected, onClick, compact = false }: { avatar: AvatarPreset; selected: boolean; onClick: () => void; compact?: boolean }) {
   const index = AVATAR_PRESETS.findIndex(a => a.id === avatar.id) + 1;
   return <button type="button" aria-label={`${avatar.name}, ${avatar.tagline}${selected ? ", terpilih" : ""}`} aria-pressed={selected} className={`avatar-tile ${selected ? "is-selected" : ""} ${compact ? "tile-compact" : ""}`} onClick={onClick}>
-    <span className="tile-picture" style={{ backgroundColor: avatar.backdrop }}><InlineAvatar id={avatar.id} crop="portrait" decorative/><span className="tile-number">{String(index).padStart(2, "0")}</span>{selected && <span className="tile-check"><Check size={12} strokeWidth={3.5}/></span>}</span>
+    <span className="tile-picture" style={{ backgroundColor: avatar.backdrop }}><AvatarArt id={avatar.id} crop="full" decorative className="tile-avatar"/><span className="tile-number">{String(index).padStart(2, "0")}</span>{selected && <span className="tile-check"><Check size={12} strokeWidth={3.5}/></span>}</span>
     <span className="tile-info"><strong>{avatar.name}</strong><span className="tile-role">{avatar.tagline}</span><span className="tile-sigil" style={{color:avatar.accent,backgroundColor:avatar.backdrop+'61'}}><RoleIcon id={avatar.id} size={15}/></span></span>
   </button>;
 }
