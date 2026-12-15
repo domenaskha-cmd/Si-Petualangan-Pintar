@@ -4,6 +4,8 @@ import { z } from "zod";
 import { db } from "@/db";
 import { players } from "@/db/schema";
 import { attachMissionsToPlayer } from "@/lib/playerService";
+import { ensureDatabaseReady } from "@/db/bootstrap";
+import { apiErrorResponse } from "@/lib/apiError";
 
 const saveSchema = z.object({
   currentLevel: z.number().int().min(1).max(6).optional(),
@@ -24,6 +26,7 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    await ensureDatabaseReady();
     const { id } = await context.params;
     const playerId = Number(id);
     if (!Number.isInteger(playerId) || playerId <= 0) {
@@ -98,10 +101,6 @@ export async function PATCH(
       player: profile,
     });
   } catch (err) {
-    console.error("PATCH /api/players/[id]/save error:", err);
-    return NextResponse.json(
-      { error: "Gagal menyimpan progress game." },
-      { status: 500 }
-    );
+    return apiErrorResponse("PATCH /api/players/[id]/save", err, "Gagal menyimpan progress game.");
   }
 }

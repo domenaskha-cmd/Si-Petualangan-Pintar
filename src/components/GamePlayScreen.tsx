@@ -24,6 +24,7 @@ import type {
 import { PLAYER_SPAWN, getLevelInfo } from "@/data/levels";
 import { getMissionsForLevel } from "@/data/missions";
 import { getAvatarPreset } from "@/data/avatars";
+import { collectLocalBonusCoin, isLocalPlayerId, patchLocalProfile } from "@/lib/localPlayer";
 import { soundEngine } from "@/game/audioEngine";
 import GameWorldCanvas, { type GameWorldHandle } from "./GameWorldCanvas";
 import MobileControls from "./MobileControls";
@@ -119,6 +120,7 @@ export default function GamePlayScreen({
   );
 
   const avatarPreset = getAvatarPreset(player.avatarId);
+  const isLocalMode = isLocalPlayerId(player.id);
   const modalOpen = Boolean(activeMission) || showWorldMap || showMissionList;
 
   const flashSaved = useCallback(() => {
@@ -142,23 +144,28 @@ export default function GamePlayScreen({
     async (keepalive = false) => {
       const pos = worldRef.current?.getPosition();
       if (!pos) return;
+      const patch = {
+        lastX: Number(pos.x.toFixed(2)),
+        lastY: 0,
+        lastZ: Number(pos.z.toFixed(2)),
+      };
+      // Always write to the device first: never lose progress on a bad network.
+      patchLocalProfile(player.id, patch);
+      lastSavedPosRef.current = { x: pos.x, z: pos.z };
+      if (!keepalive) flashSaved();
+      if (isLocalPlayerId(player.id)) return;
       try {
         const res = await fetch(`/api/players/${player.id}/save`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           keepalive,
-          body: JSON.stringify({
-            lastX: Number(pos.x.toFixed(2)),
-            lastY: 0,
-            lastZ: Number(pos.z.toFixed(2)),
-          }),
+          body: JSON.stringify(patch),
         });
-        if (res.ok) {
-          lastSavedPosRef.current = { x: pos.x, z: pos.z };
-          if (!keepalive) flashSaved();
+        if (!res.ok) {
+          console.warn("[GamePlayScreen] Posisi hanya tersimpan di perangkat, server menjawab HTTP", res.status);
         }
-      } catch {
-        // Silent retry next tick
+      } catch (err) {
+        console.warn("[GamePlayScreen] Gagal mengirim posisi ke server; tersimpan di perangkat:", err);
       }
     },
     [player.id, flashSaved]
@@ -192,21 +199,34 @@ export default function GamePlayScreen({
   const handleCollectBonusCoin = useCallback(
     async (coinKey: string) => {
       flashInfo("🪙 +15 Koin Bonus ditemukan!");
+
+      const applyLocalCoin = () => {
+        const local = collectLocalBonusCoin(player.id, coinKey);
+        if (local.player) {
+          onPlayerChange(local.player);
+          flashSaved();
+        }
+      };
+
+      if (isLocalPlayerId(player.id)) {
+        applyLocalCoin();
+        return;
+      }
       try {
         const res = await fetch(`/api/players/${player.id}/save`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ collectCoinKey: coinKey }),
         });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.player) {
-            onPlayerChange(data.player as PlayerProfile);
-            flashSaved();
-          }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as { player?: PlayerProfile };
+        if (data.player) {
+          onPlayerChange(data.player);
+          flashSaved();
         }
-      } catch {
-        // ignore network hiccup
+      } catch (err) {
+        console.error("[GamePlayScreen] Gagal menyimpan koin bonus ke server; menyimpan di perangkat:", err);
+        applyLocalCoin();
       }
     },
     [player.id, onPlayerChange, flashInfo, flashSaved]
@@ -222,6 +242,27 @@ export default function GamePlayScreen({
       const info = getLevelInfo(targetLevel);
       flashInfo(`${info.emoji} Selamat datang di Level ${targetLevel}: ${info.worldName}!`);
 
+      const applyLocalLevel = () => {
+        const updated = patchLocalProfile(player.id, {
+          currentLevel: targetLevel,
+          highestUnlockedLevel: Math.max(player.highestUnlockedLevel, targetLevel),
+          lastX: PLAYER_SPAWN.x,
+          lastY: 0,
+          lastZ: PLAYER_SPAWN.z,
+        });
+        if (updated) {
+          onPlayerChange(updated);
+          lastSavedPosRef.current = { x: PLAYER_SPAWN.x, z: PLAYER_SPAWN.z };
+          flashSaved();
+        } else {
+          flashInfo("Gagal pindah dunia, coba lagi ya!");
+        }
+      };
+
+      if (isLocalPlayerId(player.id)) {
+        applyLocalLevel();
+        return;
+      }
       try {
         const res = await fetch(`/api/players/${player.id}/save`, {
           method: "PATCH",
@@ -233,20 +274,21 @@ export default function GamePlayScreen({
             lastZ: PLAYER_SPAWN.z,
           }),
         });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.player) {
-            onPlayerChange(data.player as PlayerProfile);
-            lastSavedPosRef.current = { x: PLAYER_SPAWN.x, z: PLAYER_SPAWN.z };
-            flashSaved();
-          }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as { player?: PlayerProfile };
+        if (data.player) {
+          onPlayerChange(data.player);
+          lastSavedPosRef.current = { x: PLAYER_SPAWN.x, z: PLAYER_SPAWN.z };
+          flashSaved();
+        } else {
+          applyLocalLevel();
         }
-      } catch {
-        // fallback error toast
-        flashInfo("Gagal pindah dunia, coba lagi ya!");
+      } catch (err) {
+        console.error("[GamePlayScreen] Gagal menyimpan perpindahan dunia ke server; memakai simpanan lokal:", err);
+        applyLocalLevel();
       }
     },
-    [player.id, player.currentLevel, onPlayerChange, flashInfo, flashSaved]
+    [player.id, player.currentLevel, player.highestUnlockedLevel, onPlayerChange, flashInfo, flashSaved]
   );
 
   const handleTeleportToMission = useCallback(
@@ -337,6 +379,11 @@ export default function GamePlayScreen({
               </p>
               <p className="text-[11px] font-extrabold text-sky-700 sm:text-xs">
                 Kelas {player.grade} • Lv.{player.currentLevel} {levelInfo.emoji}
+                {isLocalMode && (
+                  <span className="text-amber-700" title="Server sedang tidak tersedia. Progres disimpan di perangkat ini.">
+                    {" "}• Mode lokal
+                  </span>
+                )}
               </p>
             </div>
           </div>

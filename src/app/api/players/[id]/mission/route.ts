@@ -5,6 +5,8 @@ import { db } from "@/db";
 import { missionProgress, players } from "@/db/schema";
 import { getMission } from "@/data/missions";
 import { attachMissionsToPlayer } from "@/lib/playerService";
+import { ensureDatabaseReady } from "@/db/bootstrap";
+import { apiErrorResponse } from "@/lib/apiError";
 
 const submitSchema = z.object({
   level: z.number().int().min(1).max(6),
@@ -18,6 +20,7 @@ export async function POST(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    await ensureDatabaseReady();
     const { id } = await context.params;
     const playerId = Number(id);
     if (!Number.isInteger(playerId) || playerId <= 0) {
@@ -243,10 +246,6 @@ export async function POST(
       player: profile,
     });
   } catch (err) {
-    console.error("POST /api/players/[id]/mission error:", err);
-    return NextResponse.json(
-      { error: "Gagal memproses jawaban misi." },
-      { status: 500 }
-    );
+    return apiErrorResponse("POST /api/players/[id]/mission", err, "Gagal memproses jawaban misi.");
   }
 }

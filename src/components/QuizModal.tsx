@@ -21,6 +21,7 @@ import type {
   PlayerProfile,
 } from "@/types/game";
 import { soundEngine } from "@/game/audioEngine";
+import { applyLocalMission } from "@/lib/localPlayer";
 
 interface QuizModalProps {
   playerId: number;
@@ -82,6 +83,9 @@ export default function QuizModal({
     setSubmitting(true);
     setErrorMsg(null);
 
+    let submitRes: SubmitResult | null = null;
+    let updatedPlayer: PlayerProfile | null = null;
+
     try {
       const res = await fetch(`/api/players/${playerId}/mission`, {
         method: "POST",
@@ -93,17 +97,30 @@ export default function QuizModal({
           sessionWrongAttempts: wrongCount,
         }),
       });
-      const data = await res.json();
+      const data = (await res.json()) as {
+        correct?: boolean;
+        correctIndex?: number;
+        explanation?: string;
+        earnedCoins?: number;
+        earnedStars?: number;
+        missionStars?: number;
+        alreadyCompleted?: boolean;
+        levelCompleted?: boolean;
+        levelBonusCoins?: number;
+        nextLevelUnlocked?: number | null;
+        player?: PlayerProfile;
+        error?: string;
+        detail?: string;
+      };
       if (!res.ok) {
-        setErrorMsg(data.error ?? "Gagal mengirim jawaban. Coba lagi ya!");
-        setSubmitting(false);
-        return;
+        throw new Error(
+          `HTTP ${res.status} ${data?.error ?? ""} ${data?.detail ?? ""}`.trim()
+        );
       }
-
-      const submitRes: SubmitResult = {
+      submitRes = {
         correct: Boolean(data.correct),
-        correctIndex: data.correctIndex,
-        explanation: data.explanation,
+        correctIndex: data.correctIndex ?? mission.correctIndex,
+        explanation: data.explanation ?? mission.explanation,
         earnedCoins: data.earnedCoins ?? 0,
         earnedStars: data.earnedStars ?? 0,
         missionStars: data.missionStars ?? data.earnedStars ?? 0,
@@ -112,39 +129,72 @@ export default function QuizModal({
         levelBonusCoins: data.levelBonusCoins ?? 0,
         nextLevelUnlocked: data.nextLevelUnlocked ?? null,
       };
-      setResult(submitRes);
-
-      if (data.player) {
-        onPlayerUpdated(data.player as PlayerProfile, submitRes.correct);
+      updatedPlayer = data.player ?? null;
+    } catch (err) {
+      // Server / database unavailable: score the answer on the device instead
+      // of blocking the child, and log the real cause for the developer.
+      console.error(
+        `[QuizModal] Gagal menyimpan jawaban misi level ${mission.level} #${mission.missionIndex} ke server; menilai di perangkat:`,
+        err
+      );
+      const local = applyLocalMission(
+        playerId,
+        mission.level,
+        mission.missionIndex,
+        idx,
+        wrongCount
+      );
+      if (local) {
+        submitRes = {
+          correct: local.correct,
+          correctIndex: local.correctIndex,
+          explanation: local.explanation,
+          earnedCoins: local.earnedCoins,
+          earnedStars: local.earnedStars,
+          missionStars: local.missionStars,
+          alreadyCompleted: local.alreadyCompleted,
+          levelCompleted: local.levelCompleted,
+          levelBonusCoins: local.levelBonusCoins,
+          nextLevelUnlocked: local.nextLevelUnlocked,
+        };
+        updatedPlayer = local.player;
       }
-
-      if (submitRes.correct) {
-        if (submitRes.levelCompleted) {
-          soundEngine.playLevelUp();
-          confetti({
-            particleCount: 120,
-            spread: 90,
-            origin: { y: 0.55 },
-            colors: ["#FACC15", "#22C55E", "#38BDF8", "#F43F5E", "#A855F7"],
-          });
-        } else {
-          soundEngine.playCorrect();
-          confetti({
-            particleCount: 65,
-            spread: 70,
-            origin: { y: 0.6 },
-            colors: ["#FACC15", "#4ADE80", "#38BDF8", "#FB7185"],
-          });
-        }
-      } else {
-        setWrongCount((w) => w + 1);
-        soundEngine.playWrong();
-      }
-    } catch {
-      setErrorMsg("Koneksi terganggu. Coba tekan jawabanmu lagi ya!");
-    } finally {
-      setSubmitting(false);
     }
+
+    if (!submitRes) {
+      setSubmitting(false);
+      setErrorMsg("Jawaban belum bisa disimpan. Coba tekan jawabanmu sekali lagi ya!");
+      return;
+    }
+
+    setResult(submitRes);
+    if (updatedPlayer) {
+      onPlayerUpdated(updatedPlayer, submitRes.correct);
+    }
+
+    if (submitRes.correct) {
+      if (submitRes.levelCompleted) {
+        soundEngine.playLevelUp();
+        confetti({
+          particleCount: 120,
+          spread: 90,
+          origin: { y: 0.55 },
+          colors: ["#FACC15", "#22C55E", "#38BDF8", "#F43F5E", "#A855F7"],
+        });
+      } else {
+        soundEngine.playCorrect();
+        confetti({
+          particleCount: 65,
+          spread: 70,
+          origin: { y: 0.6 },
+          colors: ["#FACC15", "#4ADE80", "#38BDF8", "#FB7185"],
+        });
+      }
+    } else {
+      setWrongCount((w) => w + 1);
+      soundEngine.playWrong();
+    }
+    setSubmitting(false);
   };
 
   const handleRetry = () => {

@@ -3,6 +3,8 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { players } from "@/db/schema";
 import { loadFullPlayerProfile } from "@/lib/playerService";
+import { ensureDatabaseReady } from "@/db/bootstrap";
+import { apiErrorResponse } from "@/lib/apiError";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +13,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    await ensureDatabaseReady();
     const { id } = await context.params;
     const playerId = Number(id);
     if (!Number.isInteger(playerId) || playerId <= 0) {
@@ -24,11 +27,7 @@ export async function GET(
 
     return NextResponse.json({ player: profile });
   } catch (err) {
-    console.error("GET /api/players/[id] error:", err);
-    return NextResponse.json(
-      { error: "Gagal memuat data pemain." },
-      { status: 500 }
-    );
+    return apiErrorResponse("GET /api/players/[id]", err, "Gagal memuat data pemain.");
   }
 }
 
@@ -37,6 +36,7 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    await ensureDatabaseReady();
     const { id } = await context.params;
     const playerId = Number(id);
     if (!Number.isInteger(playerId) || playerId <= 0) {
@@ -54,10 +54,6 @@ export async function DELETE(
 
     return NextResponse.json({ deleted: true, id: playerId });
   } catch (err) {
-    console.error("DELETE /api/players/[id] error:", err);
-    return NextResponse.json(
-      { error: "Gagal menghapus profil pemain." },
-      { status: 500 }
-    );
+    return apiErrorResponse("DELETE /api/players/[id]", err, "Gagal menghapus profil pemain.");
   }
 }

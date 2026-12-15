@@ -4,6 +4,8 @@ import { z } from "zod";
 import { db } from "@/db";
 import { players } from "@/db/schema";
 import { attachMissionsToPlayer } from "@/lib/playerService";
+import { ensureDatabaseReady } from "@/db/bootstrap";
+import { apiErrorResponse } from "@/lib/apiError";
 
 const hexRegex = /^#[0-9a-fA-F]{6}$/;
 
@@ -21,6 +23,7 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    await ensureDatabaseReady();
     const { id } = await context.params;
     const playerId = Number(id);
     if (!Number.isInteger(playerId) || playerId <= 0) {
@@ -60,10 +63,6 @@ export async function PATCH(
     const profile = await attachMissionsToPlayer(updated);
     return NextResponse.json({ player: profile });
   } catch (err) {
-    console.error("PATCH /api/players/[id]/avatar error:", err);
-    return NextResponse.json(
-      { error: "Gagal menyimpan avatar 3D." },
-      { status: 500 }
-    );
+    return apiErrorResponse("PATCH /api/players/[id]/avatar", err, "Gagal menyimpan avatar 3D.");
   }
 }
